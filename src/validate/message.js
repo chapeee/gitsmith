@@ -208,6 +208,14 @@ export function buildAndValidate(input, config) {
     warnings.push(lengthWarning);
   }
 
+  // Without a {breaking} token the format has nowhere to put "!", so say so instead of dropping it silently.
+  if (parts.breaking && config.askBreaking && !config.format.includes("{breaking}")) {
+    warnings.push(
+      'breaking change requested, but format has no {breaking} token, so no "!" was added. ' +
+        'Add {breaking} to format, e.g. "{type}({scope}){breaking}: {message}".'
+    );
+  }
+
   return { ok: errors.length === 0, header, parts, errors, warnings };
 }
 
