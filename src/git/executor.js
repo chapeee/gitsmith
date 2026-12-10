@@ -51,11 +51,39 @@ export async function getHooksDir() {
  * @returns {Promise<string[]>}
  */
 export async function getChangedFiles() {
-  const { stdout } = await execa("git", ["status", "--porcelain", "--untracked-files=all"]);
-  return stdout
-    .split("\n")
-    .filter((line) => line.trim().length > 0)
-    .map((line) => line.slice(3).trim());
+  const { stdout } = await execa("git", ["status", "--porcelain=v1", "-z", "--untracked-files=all"]);
+  const files = [];
+  for (const entry of parsePorcelainZ(stdout)) {
+    files.push(entry.path);
+    // A rename or copy also changes its source path.
+    if (entry.origPath) files.push(entry.origPath);
+  }
+  return files;
+}
+
+/**
+ * Parses `git status --porcelain=v1 -z` output. With -z, git neither quotes paths
+ * (so names with spaces or non-ASCII characters come through as-is) nor joins
+ * renames with " -> "; a rename's source path follows as its own NUL-separated field.
+ * @param {string} stdout
+ * @returns {{x: string, y: string, path: string, origPath: string | null}[]}
+ */
+export function parsePorcelainZ(stdout) {
+  const fields = String(stdout ?? "").split("\0");
+  const entries = [];
+  for (let i = 0; i < fields.length; i += 1) {
+    const field = fields[i];
+    if (field.length < 4) continue;
+    const x = field[0];
+    const y = field[1];
+    const entry = { x, y, path: field.slice(3), origPath: null };
+    if (x === "R" || x === "C" || y === "R" || y === "C") {
+      entry.origPath = fields[i + 1] ?? null;
+      i += 1;
+    }
+    entries.push(entry);
+  }
+  return entries;
 }
 
 /**
@@ -154,17 +182,13 @@ export async function createCommit(message, options = {}) {
  */
 export async function getRepoStatus() {
   const { stdout: branchOut } = await execa("git", ["symbolic-ref", "--short", "-q", "HEAD"], { reject: false });
-  const { stdout } = await execa("git", ["status", "--porcelain=v1", "--untracked-files=all"]);
+  const { stdout } = await execa("git", ["status", "--porcelain=v1", "-z", "--untracked-files=all"]);
 
   const staged = [];
   const unstaged = [];
   const untracked = [];
-  for (const line of stdout.split("\n")) {
-    if (!line.trim()) continue;
-    const x = line[0];
-    const y = line[1];
-    // Renames look like "old -> new"; agents act on the new path.
-    const filePath = line.slice(3).split(" -> ").pop().trim();
+  // For renames, agents act on the new path.
+  for (const { x, y, path: filePath } of parsePorcelainZ(stdout)) {
     if (x === "?" && y === "?") {
       untracked.push(filePath);
       continue;
