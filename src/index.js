@@ -202,7 +202,7 @@ Examples:
   gitsmith --no-ai                                  (guided prompts, no AI)
   gitsmith -t feat -s api -m "add retry logic"      (no prompts, for scripts and AI agents)
   gitsmith -t fix -s ui -m "handle empty input" --co-author "Claude <noreply@anthropic.com>"
-  gitsmith -t fix -m "handle empty input" --dry-run --json
+  gitsmith -t fix -s ui -m "handle empty input" --dry-run --json
   gitsmith check "feat(api): add retry logic"
   gitsmith rules --json
   gitsmith hook install
