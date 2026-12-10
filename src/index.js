@@ -7,6 +7,12 @@ import { runAgentCommand } from "./commands/agent.js";
 import { hasCommitFlags, runCommitCommand, runFlagsCommit } from "./commands/commit.js";
 import { runHookInstallCommand, runHookUninstallCommand } from "./commands/hook.js";
 import { runInitCommand } from "./commands/init.js";
+import {
+  runKeyRemoveCommand,
+  runKeySetCommand,
+  runKeyShowCommand,
+  runKeyStatusCommand
+} from "./commands/key.js";
 import { runRulesCommand, runRulesExportCommand } from "./commands/rules.js";
 
 const pkg = createRequire(import.meta.url)("../package.json");
@@ -32,12 +38,6 @@ function addCommitPartOptions(command) {
     .option("--dry-run", "Validate and show the header without committing")
     .option("--json", "Print the result as JSON (no-prompt mode)");
 }
-import {
-  runKeyRemoveCommand,
-  runKeySetCommand,
-  runKeyShowCommand,
-  runKeyStatusCommand
-} from "./commands/key.js";
 
 /**
  * Bootstraps the CLI program and registers all public commands.
